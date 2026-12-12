@@ -143,3 +143,26 @@ crashlytics-build.properties
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# ASP.NET Core
+**/bin/
+**/obj/
+**/.vs/
+*.user
+*.suo
+
+# SQLite database
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Keep backend project files
+!/server/**/*.csproj
+!/server/**/*.sln
+!/server/**/*.slnx
