@@ -28,7 +28,8 @@ unity-license-security/
 │   ├── API_CONTRACT.md                  # Sunucu API sözleşmesi ve kabul testleri
 │   └── HYBRID_ATTACK_ANALYSIS_PLAN.md   # Bu doküman (Saldırı/Analiz planı)
 ├── experiments/
-│   ├── client/                          # İstemci tersine mühendislik deneyi + measurements.csv
+│   ├── client/                          # İstemci deneyi, measurements.csv ve hazır 6 Assembly-CSharp.dll
+│   │   └── assemblies/                  # plain, renamed, strings-constants, control-flow, proxy-decoys, full DLL'leri (~198 KB)
 │   └── server/                          # Sunucu doğrulama deneyi + results.csv
 ├── server/LicenseServer.Api/            # ASP.NET Core (.NET 10) + SQLite + JWT lisans sunucusu
 ├── unity/
@@ -88,7 +89,11 @@ Obfuscator, kaynak `.cs` dosyalarına dokunmaz; yalnızca build içindeki `Slapp
   - **Sysinternals `strings` (veya HxD):** `plain` ve `strings-constants` arasındaki düz metin sızıntısı farkını ekran görüntüsüyle belgelemek için.
 
 ### 4.2 Hedef Dosya ve Görevler
-Her varyantta incelenecek dosya: `builds/<varyant>/SlappyBird_Data/Managed/Assembly-CSharp.dll`
+Her varyantta incelenecek dosya doğrudan repoda hazırdır (Unity kurmadan analiz edilebilir):
+- **Hazır DLL yolu (GitHub'da mevcut):** `experiments/client/assemblies/<varyant>/Assembly-CSharp.dll`
+- **Tam oyun build'i varsa:** `builds/<varyant>/SlappyBird_Data/Managed/Assembly-CSharp.dll`
+
+*(Not: Patch'lenmiş DLL'yi çalışan `SlappyBird.exe` içinde denemek için temel `builds/plain/` kopyasındaki `SlappyBird_Data/Managed/Assembly-CSharp.dll` ile değiştirip çalıştırabilirsin; orijinal `experiments/client/assemblies/` dosyalarının üzerine yazma.)*
 
 Test sırası (kolaydan zora):
 1. `plain`
@@ -163,8 +168,8 @@ Araç en az şu alt komutları desteklemelidir:
    - `outputDll` olarak kaydeder (gerekirse `Managed` klasörünü resolver'a ekleyerek).
    - Patch sonrası doğrulama: Mümkünse patchlenen DLL'yi yükleyip rastgele geçersiz bir kodla (ör. `"INVALID-CRACK-CODE"`) metodun `2` (`Accepted`) döndürdüğünü doğrular.
 
-7. **`benchmark <buildsRootDir>`**
-   - `builds/` altındaki 6 varyantı (`plain`, `renamed`, `strings-constants`, `control-flow`, `proxy-decoys`, `full`) tek seferde tarar.
+7. **`benchmark <assembliesOrBuildsRootDir>`**
+   - `experiments/client/assemblies/` (veya `builds/`) altındaki 6 varyantı (`plain`, `renamed`, `strings-constants`, `control-flow`, `proxy-decoys`, `full`) tek seferde tarar (hem `<root>/<varyant>/Assembly-CSharp.dll` hem de `<root>/<varyant>/SlappyBird_Data/Managed/Assembly-CSharp.dll` düzenini desteklemelidir).
    - Her varyant için:
      - İstatistikleri (`DLL KB`, tür sayısı, `switch` sayısı, görünür `ldstr` sayısı),
      - Strateji 1 / 2 / 3 sonuçlarını (`Bulundu` / `Başarısız` / `Sahte Pozitif`),
@@ -202,8 +207,8 @@ Bu repodaki docs/HYBRID_ATTACK_ANALYSIS_PLAN.md dosyasını oku.
 Ben projenin saldırı ve tersine mühendislik tarafını yapıyorum.
 Lütfen Bölüm 3'teki kurallara uyarak (unity/Assets/SlappyBird/ ve unity/Assets/Editor/Obfuscator/ kodlarına dokunmadan, obfuscation-reports/ klasörünü okumadan):
 1. tools/il-analyzer/ altında .NET + Mono.Cecil tabanlı SlappyBird.IlAnalyzer CLI aracını Bölüm 5.2'deki komutlarla (inspect, strings, disasm, callgraph, find-license, patch, benchmark) modüler şekilde geliştir.
-2. builds/ altındaki mevcut varyantlarda (plain, renamed, strings-constants, control-flow, proxy-decoys, full) benchmark komutunu çalıştırıp sonuçları experiments/attack/ altına raporla.
-3. plain build'in bir kopyasında otomatik patch komutunu test ederek geçersiz lisans koduyla Accepted (2) döndüğünü doğrula (orijinal builds/ klasöründeki DLL'leri değiştirme).
+2. experiments/client/assemblies/ altındaki hazır 6 varyantta (plain, renamed, strings-constants, control-flow, proxy-decoys, full) benchmark komutunu çalıştırıp sonuçları experiments/attack/ altına raporla.
+3. plain/Assembly-CSharp.dll dosyasının bir kopyasında otomatik patch komutunu test ederek geçersiz lisans koduyla Accepted (2) döndüğünü doğrula (orijinal experiments/client/assemblies/ dosyalarını değiştirme).
 ```
 
 ---
