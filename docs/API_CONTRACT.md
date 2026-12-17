@@ -14,15 +14,13 @@ From Windows CMD, after cloning the repository and installing .NET 10 SDK and Py
 
 ```cmd
 cd unity-license-security
-git fetch origin
-git switch -c feature/server --track origin/feature/server
 cd server\LicenseServer.Api
 dotnet restore
 dotnet tool install --global dotnet-ef --version 10.0.15
 dotnet dev-certs https --trust
 ```
 
-If the branch already exists, use `git switch feature/server`. If `dotnet-ef` is already installed, check `dotnet ef --version` and use the compatible 10.0.15 tool version. The existing project already has a User Secrets ID. Run the following commands from the API project directory on a fresh local setup:
+If `dotnet-ef` is already installed, check `dotnet ef --version` and use the compatible 10.0.15 tool version. The existing project already has a User Secrets ID. Run the following commands from the API project directory on a fresh local setup:
 
 ```cmd
 dotnet user-secrets set "Seed:Player1Password" "LicenseDemo1@2026"

@@ -10,10 +10,22 @@
 /[Tt]emp/
 /[Oo]bj/
 /[Bb]uild/
-/[Bb]uilds/
+/[Bb]uilds/**
+!/builds/plain/
+!/builds/renamed/
+!/builds/server-api/
+!/builds/plain/.gitkeep
+!/builds/renamed/.gitkeep
+!/builds/server-api/.gitkeep
 /[Ll]ogs/
 /[Uu]ser[Ss]ettings/
 *.log
+
+# Local SlappyBird Unity verification workspace
+/slappybird-prototip/
+
+# Local obfuscator symbol mapping reports (keep answer keys out of Git)
+/obfuscation-reports/
 
 # Memory Profiler generated files
 # MemoryCaptures can get excessive in size
