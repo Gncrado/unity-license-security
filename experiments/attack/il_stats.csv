@@ -1,0 +1,7 @@
+variant,instructions,conditional_without_switch,unconditional,switch,ldstr
+plain,2371,81,30,1,92
+renamed,2371,81,30,1,92
+strings-constants,5619,83,31,1,13
+control-flow,3683,155,141,22,92
+proxy-decoys,3141,90,33,1,95
+full,8917,193,193,37,13
