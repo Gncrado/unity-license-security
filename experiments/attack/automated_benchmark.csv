@@ -1,0 +1,7 @@
+variant,bytes,types,methods,switch_count,ldstr_count
+plain,25088,19,74,1,92
+renamed,26112,19,74,1,92
+strings-constants,34304,21,76,1,13
+control-flow,30208,20,75,22,92
+proxy-decoys,33280,23,208,1,95
+full,53760,26,211,37,13
