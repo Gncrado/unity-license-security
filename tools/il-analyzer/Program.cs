@@ -1,4 +1,11 @@
 ﻿using Mono.Cecil;
+using Mono.Cecil.Cil;
+
+if (args is ["il-stats", var directory])
+{
+    Environment.ExitCode = PrintIlStats(directory);
+    return;
+}
 
 if (args is ["strings", var input])
 {
@@ -16,6 +23,7 @@ if (args.Length != 2 || args[0] != "inspect")
 {
     Console.WriteLine("Usage: IlAnalyzer benchmark <assemblies-directory>");
     Console.WriteLine("Usage: IlAnalyzer strings <assembly-path>");
+    Console.WriteLine("Usage: IlAnalyzer il-stats <assemblies-directory>");
     Environment.ExitCode = 2;
     Console.WriteLine("Usage: IlAnalyzer inspect <assembly-path>");
     return;
@@ -94,4 +102,46 @@ static int PrintStringStats(string inputPath)
         Console.Error.WriteLine($"Cannot read assembly: {ex.GetType().Name}");
         return 1;
     }
+}
+
+// Aggregate static instruction counts. A switch counts once, regardless of its targets.
+static int PrintIlStats(string directory)
+{
+    string[] variants = ["plain", "renamed", "strings-constants", "control-flow", "proxy-decoys", "full"];
+    var lines = new List<string>
+    {
+        "variant,instructions,conditional_without_switch,unconditional,switch,ldstr"
+    };
+    foreach (string variant in variants)
+    {
+        try
+        {
+            string file = Path.Combine(directory, variant, "Assembly-CSharp.dll");
+            if (!File.Exists(file))
+                file = Path.Combine(directory, variant, "SlappyBird_Data", "Managed", "Assembly-CSharp.dll");
+            using var module = ModuleDefinition.ReadModule(file);
+            long total = 0, conditional = 0, unconditional = 0, switches = 0, strings = 0;
+            foreach (var method in module.GetTypes().SelectMany(t => t.Methods))
+            {
+                if (!method.HasBody) continue;
+                foreach (var instruction in method.Body.Instructions)
+                {
+                    total++;
+                    var op = instruction.OpCode;
+                    if (op.Code == Code.Switch) switches++;
+                    else if (op.FlowControl == FlowControl.Cond_Branch) conditional++;
+                    else if (op.FlowControl == FlowControl.Branch) unconditional++;
+                    if (op.Code == Code.Ldstr) strings++;
+                }
+            }
+            lines.Add($"{variant},{total},{conditional},{unconditional},{switches},{strings}");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"{variant}: {ex.Message}");
+            return 1;
+        }
+    }
+    foreach (var line in lines) Console.WriteLine(line);
+    return 0;
 }
