@@ -58,16 +58,26 @@ Bu çalışma toplu statik sayımla sınırlıdır. Metotlar arası çağrı gra
 
 [LicenseService](../../server/LicenseServer.Api/Services/LicenseService.cs) lisans kaydının varlığını, etkinliğini ve varsa bitiş tarihini denetler. [GameController](../../server/LicenseServer.Api/Controllers/GameController.cs) kabul durumunda oturumu veritabanına kaydeder ve işlemi tamamladıktan sonra oturum kimliğini döndürür. Unity geçerli, boş olmayan bir oturum kimliği bekler. Bu kontrol sunucudaki oturum kaydını korur. Çevrimdışı oyun mantığının tamamı sunucuda çalışmaz.
 
-### Kabul deneyi
+### API ve SQLite kabul deneyi
 
-[API sözleşmesi](../../docs/API_CONTRACT.md) ön testlerden söz ediyor. İnceleme sırasında [sonuç dosyasında](../server/results.csv) yalnızca sütun başlıkları vardı. Aşağıdaki değerler test beklentileridir. Unity üzerinden uçtan uca doğrulama bekliyor.
+[Ölçüm kayıtları](../server/results.csv) · [API sözleşmesi](../../docs/API_CONTRACT.md) · Kaynak commit `cea2407`
 
-| Senaryo | Beklenen yanıt | Beklenen yeni oturum |
-|---|---|---:|
-| Geçerli JWT, etkin lisans | 200 ve oturum kimliği | 1 |
-| Geçerli JWT, lisans yok | 403 ve lisans uyarısı | 0 |
-| Süresi dolmuş JWT | 401 ve yeniden giriş | 0 |
-| İstekten önce sunucu kapalı | Bağlantı hatası, HTTP yanıtı yok | 0 |
+Dört senaryonun dördü de beklenen HTTP kararı ve veritabanı değişimiyle eşleşti. Test istemcisi Python ile yerel HTTPS üzerinden gerçek ASP.NET Core API’sine bağlandı. Unity ekranı ve uçtan uca oyun davranışı henüz doğrulanmadı.
+
+| Senaryo | Beklenen | Gözlenen | Yeni oturum | Süre (ms) |
+|---|---|---|---:|---:|
+| Geçerli JWT, etkin lisans | 200 | 200 | 1 | 236,10 |
+| Geçerli JWT, lisans yok | 403 | 403 | 0 | 10,47 |
+| Süresi dolmuş JWT | 401 | 401 | 0 | 15,31 |
+| İstekten önce sunucu kapalı | Bağlantı hatası | Bağlantı reddedildi | 0 | 0,25 |
+
+Linux üzerinde .NET 10 SDK 10.0.100 ve Development ayarları kullanıldı. Projenin EF Core migration işlemi boş bir geçici SQLite veritabanına uygulandı. SeedDemo ile iki test hesabı oluşturuldu. İstemci geçici TLS sertifikasını doğruladı. JWT ömrü test için 5 saniyeye ayarlandı. Süre aşımı denemesinde girişten sonra 6 saniye beklendi. Son denemeden önce sunucu süreci durduruldu.
+
+Her istekte GameSessions satır sayısının farkı ölçüldü. HTTP 200 ve 403 yanıtlarında başlıktaki istek kimliği JSON ile eşleşti. HTTP 200 için veritabanındaki istek ve oturum kimlikleri de yanıtla eşleşti. Bağlantı reddedildiğinde sunucu istek kimliği üretmedi.
+
+Süreler tek denemelik istemci ölçümleridir. Yeni bağlantı kurma ve yanıtı okuma süresi dahildir. Son satır hata alınana kadar geçen süredir. İlk istek başlangıç maliyetlerini içerebilir. Bu sayılardan performans sıralaması çıkarılamaz.
+
+### Unity ile tekrarlama
 
 1. [Sunucu deneyi](../server/README.md) için çalışan Unity sunucu sürümünü ve test veritabanını kullanın. Her denemede kaynak commit’ini ve başlangıçtaki oturum sayısını kaydedin.
 2. Tek bir tur başlatma isteği gönderin. İstemci kararını, varsa HTTP durumunu, yanıt süresini ve `X-Request-Id` değerini kaydedin. Parola veya JWT kaydetmeyin.
