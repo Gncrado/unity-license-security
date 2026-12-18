@@ -1,7 +1,15 @@
 ﻿using Mono.Cecil;
 
+if (args is ["benchmark", var root])
+{
+    Environment.ExitCode = Benchmark.Run(root);
+    return;
+}
+
 if (args.Length != 2 || args[0] != "inspect")
 {
+    Console.WriteLine("Usage: IlAnalyzer benchmark <assemblies-directory>");
+    Environment.ExitCode = 2;
     Console.WriteLine("Usage: IlAnalyzer inspect <assembly-path>");
     return;
 }
