@@ -1,0 +1,7 @@
+variant,loads,unique,mean_utf16,max_utf16,repeated_unique
+plain,92,74,13.82,46,6
+renamed,92,74,13.82,46,6
+strings-constants,13,1,0.00,0,1
+control-flow,92,74,13.82,46,6
+proxy-decoys,95,77,13.83,46,6
+full,13,1,0.00,0,1
