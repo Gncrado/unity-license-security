@@ -41,6 +41,41 @@ Toplam = call + callvirt + calli. Her komut dosyada bulunduğu yerde bir kez say
 
 Bu çalışma toplu statik sayımla sınırlıdır. Metotlar arası çağrı grafiği ve süreli kullanıcı deneyi bu sonuçlara dahil değildir. Ön inceleme yapan katılımcılar sonraki deneylerde ayrıca belirtilmelidir.
 
+## Yerel lisans ve sunucu oturumu
+
+**Oyun ekranının açılması ile sunucuda yeni bir oturum oluşması iki ayrı gözlemdir.** Altı DLL aynı yerel lisans modunda üretildi. Full sürümünde IL komut sayısının 3,76 katına çıkması, sunucunun erişim kararını veya kararın ne kadar güvenli olduğunu ölçmez.
+
+| Soru | Yerel lisans modu | Sunucu modu |
+|---|---|---|
+| Karar nerede veriliyor? | Unity istemcisi girilen kodu ve yerel UTC saatini kullanır. | API, doğrulanmış kullanıcıya ait lisansı veritabanından okur. |
+| Yeni tur için ne gerekir? | Yerel oyunun erişim koşulları sağlanır. | İstemci oyun başlatma isteği gönderir. API her istekte lisans durumunu yeniden denetler. |
+| Başarı nasıl doğrulanır? | İstemcideki durum geçişi gözlemlenir. | Yanıttaki oturum ve istek kimlikleri yeni veritabanı kaydıyla eşleştirilir. |
+| Bağlantı kesilirse ne olur? | Yerel denetim bağlantı gerektirmez. | İstek sunucuya ulaşmazsa yeni sunucu oturumu açılamaz. |
+
+### Sunucu hangi kararı koruyor?
+
+[Unity istemcisi](../../unity/Assets/SlappyBird/SlappyBirdGame.cs) sunucu modunda her tur için `POST /api/game/start` isteği gönderir. [JWT yapılandırması](../../server/LicenseServer.Api/Program.cs) imzayı, belirteci vereni, hedef kitleyi ve geçerlilik süresini denetler. Geçerli bir JWT kullanıcının kimliğini doğrular. Hesabın oyun başlatma yetkisi ayrıca değerlendirilir.
+
+[LicenseService](../../server/LicenseServer.Api/Services/LicenseService.cs) lisans kaydının varlığını, etkinliğini ve varsa bitiş tarihini denetler. [GameController](../../server/LicenseServer.Api/Controllers/GameController.cs) kabul durumunda oturumu veritabanına kaydeder ve işlemi tamamladıktan sonra oturum kimliğini döndürür. Unity geçerli, boş olmayan bir oturum kimliği bekler. Bu kontrol sunucudaki oturum kaydını korur. Çevrimdışı oyun mantığının tamamı sunucuda çalışmaz.
+
+### Kabul deneyi
+
+[API sözleşmesi](../../docs/API_CONTRACT.md) ön testlerden söz ediyor. İnceleme sırasında [sonuç dosyasında](../server/results.csv) yalnızca sütun başlıkları vardı. Aşağıdaki değerler test beklentileridir. Unity üzerinden uçtan uca doğrulama bekliyor.
+
+| Senaryo | Beklenen yanıt | Beklenen yeni oturum |
+|---|---|---:|
+| Geçerli JWT, etkin lisans | 200 ve oturum kimliği | 1 |
+| Geçerli JWT, lisans yok | 403 ve lisans uyarısı | 0 |
+| Süresi dolmuş JWT | 401 ve yeniden giriş | 0 |
+| İstekten önce sunucu kapalı | Bağlantı hatası, HTTP yanıtı yok | 0 |
+
+1. [Sunucu deneyi](../server/README.md) için çalışan Unity sunucu sürümünü ve test veritabanını kullanın. Her denemede kaynak commit’ini ve başlangıçtaki oturum sayısını kaydedin.
+2. Tek bir tur başlatma isteği gönderin. İstemci kararını, varsa HTTP durumunu, yanıt süresini ve `X-Request-Id` değerini kaydedin. Parola veya JWT kaydetmeyin.
+3. Oturum sayısındaki değişimi ölçün. Başarılı istekte veritabanındaki `RequestId` ile yanıttaki `requestId` ve oturum kimliklerini eşleştirin. Sonuçları her deneme için ayrı satıra yazın.
+4. Sunucu kapalıyken üretilmeyen istek kimliğini boş bırakın. Bağlantı geri geldiğinde kayıt sayısını doğrulayın. İstek gönderildikten sonra yanıtın kaybolduğu durum ayrı değerlendirilmelidir. Sunucu işlemi tamamlamış olabilir.
+
+**Sunum için sonuç.** Karartma, istemci kodunun incelenme biçimini değiştiriyor. Sunucu tarafında ise oturum açma yetkisi her turda denetleniyor. Örneğin kullanıcı giriş yaptıktan sonra lisansı sona ererse JWT hâlâ geçerli olsa bile yeni tur isteğinde 403 beklenir. Bu senaryo da ayrıca ölçülmelidir.
+
 ## Tekrar üretme
 
 Depo kökünde .NET 10 ile çalıştırın. Sonuç konsola CSV biçiminde yazılır.
