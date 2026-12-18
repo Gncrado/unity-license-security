@@ -15,6 +15,23 @@ Altı Assembly-CSharp.dll dosyası için SHA-256 hesaplandı. Her özetin ilk 16
 
 Artış = (varyant boyutu − 25 088) / 25 088 × 100. Tüm katmanlar birlikte uygulandığında DLL 28 KiB büyüdü. Bu değer tek başına inceleme süresini veya koruma düzeyini göstermez. Ölçüm yalnızca oyun mantığı DLL’sini kapsar.
 
+## ILSpy ile yapısal ön inceleme
+
+| Varyant | String Heap | UserString Heap | GUID Heap | Blob Heap | Gözlem |
+|---|---:|---:|---:|---:|---|
+| plain | 378 | 78 | 1 | 205 | SlappyBird altında altı üst düzey tip görünüyor. |
+| renamed | 445 | 78 | 1 | 206 | Altı addan yalnızca SlappyBirdGame aynı ad alanında okunabiliyor. |
+| strings-constants | 387 | 3 | 1 | 216 | StringVault tipi eklenmiş. |
+| control-flow | 382 | 78 | 1 | 210 | FlowSeed tipi eklenmiş. |
+| proxy-decoys | 528 | 81 | 1 | 275 | SlappyBird altındaki üst düzey tip sayısı 10’a çıkmış. |
+| full | 820 | 3 | 1 | 281 | SlappyBird altında yalnızca SlappyBirdGame görünüyor. Global ad alanı görüntüde kapalı. |
+
+Sayaçlar ILSpy 11.3 ekran görüntülerinden alındı. renamed için oyun DLL’sinin metadata bölümü kapalıydı. Bu satır doğrudan DLL’deki metadata akışlarından hesaplandı. #Strings için başlangıçtaki boş kayıt sayıldı, sondaki hizalama baytları çıkarıldı. #US ve #Blob için uzunluk önekli girdiler, #GUID için 16 baytlık girdiler sayıldı. Aynı hesaplama plain ve full görüntülerindeki dört sayacı da yeniden üretti.
+
+**Birlikte yorumlama.** plain ile full arasında String Heap 378’den 820’ye çıkarken UserString Heap 78’den 3’e indi (−%96,15). İlk alan tip ve üye adları gibi metadata metinlerini, ikincisi kodda kullanılan sabit metinleri tutar. Bu yüzden iki sayı ters yönde değişebilir. Üç kayıt kalması, kaç metnin şifrelendiğini veya kaçının okunabildiğini tek başına göstermez.
+
+**Deney sınırı.** Bu incelemede kronometre kullanılmadı. İlk bakışta görülen sınıf adları sonraki ölçümleri etkileyebilir. Katılımcının ön inceleme yaptığını kaydedin. Boyut ve kayıt sayılarından analiz süresi ya da güvenlik puanı çıkarılamaz.
+
 ## Tam SHA-256 değerleri
 
 ```text
