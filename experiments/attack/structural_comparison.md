@@ -2,6 +2,10 @@
 
 **Full sürümünde 8.917 IL komutu ve 682 çağrı komutu var.** Plain sürümünde bu değerler 2.371 ve 410. IL komutu sayısı yaklaşık 3,76 katına, çağrı komutu sayısı 1,66 katına çıktı. Ölçümler dosya yapısını gösteriyor. Oyun çalıştırılmadı.
 
+![Altı sürümde dosya boyutu, IL, metot, çağrı, switch ve ldstr karşılaştırması](comparison.svg)
+
+[Komutlar ve grafiği yeniden üretme](../../tools/il-analyzer/README.md)
+
 ## Ölçümler
 
 | Sürüm | KiB | Tip | Metot | IL | switch | ldstr | Farklı metin | Çağrı |
