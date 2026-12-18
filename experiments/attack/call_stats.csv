@@ -1,0 +1,7 @@
+variant,call,callvirt,calli,total_calls,newobj
+plain,209,201,0,410,52
+renamed,209,201,0,410,52
+strings-constants,290,202,0,492,52
+control-flow,210,201,0,411,52
+proxy-decoys,503,93,0,596,52
+full,588,94,0,682,52
