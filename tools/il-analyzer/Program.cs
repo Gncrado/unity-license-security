@@ -1,9 +1,9 @@
 ﻿using Mono.Cecil;
 using Mono.Cecil.Cil;
 
-if (args is ["il-stats", var directory])
+if (args is ["il-stats" or "call-stats", var directory])
 {
-    Environment.ExitCode = PrintIlStats(directory);
+    Environment.ExitCode = PrintStats(directory, callsOnly: args[0] == "call-stats");
     return;
 }
 
@@ -24,6 +24,7 @@ if (args.Length != 2 || args[0] != "inspect")
     Console.WriteLine("Usage: IlAnalyzer benchmark <assemblies-directory>");
     Console.WriteLine("Usage: IlAnalyzer strings <assembly-path>");
     Console.WriteLine("Usage: IlAnalyzer il-stats <assemblies-directory>");
+    Console.WriteLine("Usage: IlAnalyzer call-stats <assemblies-directory>");
     Environment.ExitCode = 2;
     Console.WriteLine("Usage: IlAnalyzer inspect <assembly-path>");
     return;
@@ -105,12 +106,13 @@ static int PrintStringStats(string inputPath)
 }
 
 // Aggregate static instruction counts. A switch counts once, regardless of its targets.
-static int PrintIlStats(string directory)
+static int PrintStats(string directory, bool callsOnly)
 {
     string[] variants = ["plain", "renamed", "strings-constants", "control-flow", "proxy-decoys", "full"];
     var lines = new List<string>
     {
-        "variant,instructions,conditional_without_switch,unconditional,switch,ldstr"
+        callsOnly ? "variant,call,callvirt,calli,total_calls,newobj"
+                  : "variant,instructions,conditional_without_switch,unconditional,switch,ldstr"
     };
     foreach (string variant in variants)
     {
@@ -120,6 +122,7 @@ static int PrintIlStats(string directory)
             if (!File.Exists(file))
                 file = Path.Combine(directory, variant, "SlappyBird_Data", "Managed", "Assembly-CSharp.dll");
             using var module = ModuleDefinition.ReadModule(file);
+            long calls = 0, virtualCalls = 0, indirect = 0, constructors = 0;
             long total = 0, conditional = 0, unconditional = 0, switches = 0, strings = 0;
             foreach (var method in module.GetTypes().SelectMany(t => t.Methods))
             {
@@ -128,13 +131,27 @@ static int PrintIlStats(string directory)
                 {
                     total++;
                     var op = instruction.OpCode;
+                    if (callsOnly)
+                    {
+                        // Count encoded sites, not runtime invocations. Keep newobj separate.
+                        switch (op.Code)
+                        {
+                            case Code.Call: calls++; break;
+                            case Code.Callvirt: virtualCalls++; break;
+                            case Code.Calli: indirect++; break;
+                            case Code.Newobj: constructors++; break;
+                        }
+                        continue;
+                    }
                     if (op.Code == Code.Switch) switches++;
                     else if (op.FlowControl == FlowControl.Cond_Branch) conditional++;
                     else if (op.FlowControl == FlowControl.Branch) unconditional++;
                     if (op.Code == Code.Ldstr) strings++;
                 }
             }
-            lines.Add($"{variant},{total},{conditional},{unconditional},{switches},{strings}");
+            lines.Add(callsOnly
+                ? $"{variant},{calls},{virtualCalls},{indirect},{calls + virtualCalls + indirect},{constructors}"
+                : $"{variant},{total},{conditional},{unconditional},{switches},{strings}");
         }
         catch (Exception ex)
         {
