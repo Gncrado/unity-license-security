@@ -41,6 +41,43 @@ Toplam = call + callvirt + calli. Her komut dosyada bulunduğu yerde bir kez say
 
 Bu çalışma toplu statik sayımla sınırlıdır. Metotlar arası çağrı grafiği ve süreli kullanıcı deneyi bu sonuçlara dahil değildir. Ön inceleme yapan katılımcılar sonraki deneylerde ayrıca belirtilmelidir.
 
+## Kod okunabilirliği ve isimlerin korunması
+
+**Temel bulgu.** Plain ve renamed sürümlerinde 74 metot ve 2.371 IL komutu var. Buna rağmen plain sürümünde sayılan 50 farklı metot adından yalnızca 8’i renamed sürümünde aynı yazımla bulunuyor. Böylece komut sayısı değişmeden isimlerin verdiği ipuçlarının azalabildiğini görüyoruz.
+
+### İnceleme yöntemi
+
+Bu bölüm yapay zekâ destekli statik incelemedir. Altı DLL'nin SHA-256 özetleri [referans tablosuyla](../client/assembly_metrics.csv) doğrulandı. DLL'ler çalıştırılmadan dnfile ile .NET metadata tabloları okundu. ILSpy ön inceleme görüntüleriyle birlikte değerlendirildi. Sembol eşleme dosyaları kullanılmadı.
+
+- **Tip** sütununda TypeDef tablosunda SlappyBird ad alanında görünen farklı tip adları sayıldı.
+- **Metot** sütununda tüm DLL'deki MethodDef adlarından nokta veya `<` karakteriyle başlayanlar dışarıda bırakıldı. Böylece .ctor, .cctor ve bazı derleyici adları sayılmadı. Özellik erişim metotları dahil edildi.
+- **Alan** sütununda tüm DLL'deki Field adlarından `<` karakteriyle başlayanlar çıkarıldı.
+- Her sütunda aynı yazıma sahip adlar bir kez sayıldı. Büyük ve küçük harfler ayrıldı. Pay, plain ile ortak adların sayısıdır. Payda plain içindeki farklı ad sayısıdır. Bu karşılaştırma aynı adı taşıyan üyelerin işlevlerinin aynı olduğunu kanıtlamaz.
+
+| Sürüm | Ortak tip adı | Ortak metot adı | Ortak alan adı | Tüm farklı metot adları |
+|---|---:|---:|---:|---:|
+| plain | 6/6 | 50/50 | 73/73 | 50 |
+| renamed | 1/6 | 8/50 | 14/73 | 55 |
+| strings-constants | 6/6 | 50/50 | 73/73 | 51 |
+| control-flow | 6/6 | 50/50 | 73/73 | 50 |
+| proxy-decoys | 6/6 | 50/50 | 73/73 | 180 |
+| full | 1/6 | 8/50 | 14/73 | 190 |
+
+### Altı sürümde hangi ipuçları kaldı?
+
+| Sürüm | Gözlem ve yorum |
+|---|---|
+| plain | FlightRun altında Flap, Reset ve UpdatePilot görülüyor. Bu adlar uçuş, sıfırlama ve oyuncu güncellemesi hakkında ilk tahmini yapmayı sağlıyor. Tick tek başına hangi durumun güncellendiğini açıklamıyor. |
+| renamed | SlappyBirdGame adı korunmuş. ILSpy görüntüsünde Button ve Text gibi Unity tipleri görünürken alan adları işlevi açıklamıyor. Nesnenin bir düğme olduğu anlaşılabilir fakat hangi işi yaptığı adından çıkarılamıyor. |
+| strings-constants | İlk 50 metot adı da korunmuş. Buna karşılık ldstr komutlarının yüklediği farklı metin sayısı 74’ten 1’e inmiş. Adlardan yararlanmak hâlâ mümkün, sabit metinlerin sağladığı bağlam azalmış. |
+| control-flow | İlk 50 metot adı korunmuş. switch sayısı 1’den 22’ye çıkmış. Bir işlemin adını okuyabilmek ile yürütme sırasını izlemek ayrı becerilerdir. |
+| proxy-decoys | İlk 50 ad korunurken farklı metot adı sayısı 180’e çıkmış. İncelenecek daha fazla isim var. Hangi metotların çalıştığı bu sayıdan çıkarılamaz. |
+| full | İlk 50 addan 8’i ortak kalmış. 190 farklı metot adının 182’si yalnızca I, O, l, 0 ve 1 karakterlerinden oluşan en az sekiz karakterlik dizilerdir. Bu desen adların görsel benzerliğini gösterir. |
+
+### Sonuçların sınırı
+
+Renamed ve full için ortak metot adı oranı %16’dır. Bu bir güvenlik veya insan başarısı puanı değildir. İsimler, metinler ve kontrol akışı ayrı ayrı değişebildiğinden tek bir zorluk sıralaması yapılmadı. Katılımcının iki koşulu ne kadar sürede ve ne doğrulukla açıklayabildiği ölçülmedi. [Manuel ölçüm tablosuna](../client/measurements.csv) bu incelemeden süre veya puan aktarılmadı.
+
 ## Yerel lisans ve sunucu oturumu
 
 **Oyun ekranının açılması ile sunucuda yeni bir oturum oluşması iki ayrı gözlemdir.** Altı DLL aynı yerel lisans modunda üretildi. Full sürümünde IL komut sayısının 3,76 katına çıkması, sunucunun erişim kararını veya kararın ne kadar güvenli olduğunu ölçmez.
