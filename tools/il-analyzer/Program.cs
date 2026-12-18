@@ -34,7 +34,8 @@ string path = args[1];
 
 if (!File.Exists(path))
 {
-    Console.WriteLine("File not found.");
+    Console.Error.WriteLine("File not found.");
+    Environment.ExitCode = 1;
     return;
 }
 
@@ -57,6 +58,76 @@ try
     Console.WriteLine($"Types: {types.Count}");
     Console.WriteLine($"Methods: {methodCount}");
 
+    Console.WriteLine($"Bytes: {new FileInfo(path).Length}");
+    Console.WriteLine($"Fields: {types.Sum(t => t.Fields.Count)}");
+
+    long literals = 0, integers = 0, switches = 0, calls = 0, virtualCalls = 0;
+    foreach (var method in types.SelectMany(t => t.Methods))
+    {
+        if (!method.HasBody) continue;
+        foreach (var instruction in method.Body.Instructions)
+        {
+            switch (instruction.OpCode.Code)
+            {
+                case Code.Ldstr: literals++; break;
+                case Code.Ldc_I4 or Code.Ldc_I4_S or Code.Ldc_I4_M1
+                    or Code.Ldc_I4_0 or Code.Ldc_I4_1 or Code.Ldc_I4_2
+                    or Code.Ldc_I4_3 or Code.Ldc_I4_4 or Code.Ldc_I4_5
+                    or Code.Ldc_I4_6 or Code.Ldc_I4_7 or Code.Ldc_I4_8:
+                    integers++;
+                    break;
+                case Code.Switch: switches++; break;
+                case Code.Call: calls++; break;
+                case Code.Callvirt: virtualCalls++; break;
+            }
+        }
+    }
+    Console.WriteLine($"ldstr: {literals}");
+    Console.WriteLine($"ldc.i4: {integers}");
+    Console.WriteLine($"switch: {switches}");
+    Console.WriteLine($"call: {calls}");
+    Console.WriteLine($"callvirt: {virtualCalls}");
+
+    // Follow local base classes without loading or running Unity assemblies.
+    var localTypes = types.ToDictionary(t => t.FullName, StringComparer.Ordinal);
+    bool IsBehaviour(TypeDefinition type)
+    {
+        var visited = new HashSet<string>();
+        var parent = type.BaseType;
+        while (parent != null)
+        {
+            var name = parent.GetElementType().FullName;
+            if (name == "UnityEngine.MonoBehaviour") return true;
+            if (parent.Scope != module || !visited.Add(name)
+                || !localTypes.TryGetValue(name, out var next)) break;
+            parent = next.BaseType;
+        }
+        return false;
+    }
+
+    string[] callbacks = [
+        "Awake", "OnEnable", "Start", "FixedUpdate", "Update", "LateUpdate",
+        "OnGUI", "OnApplicationFocus", "OnApplicationPause", "OnApplicationQuit",
+        "OnDisable", "OnDestroy", "Reset", "OnValidate", "OnDrawGizmos",
+        "OnDrawGizmosSelected", "OnBeforeTransformParentChanged", "OnTransformParentChanged",
+        "OnTransformChildrenChanged", "OnBecameVisible", "OnBecameInvisible",
+        "OnPreCull", "OnPreRender", "OnPostRender", "OnRenderObject", "OnWillRenderObject"
+    ];
+    Console.WriteLine("\n=== MONOBEHAVIOUR / DECLARED CALLBACKS ===");
+    var behaviours = types.Where(IsBehaviour).ToList();
+    Console.WriteLine($"MonoBehaviours: {behaviours.Count}");
+    foreach (var type in behaviours)
+    {
+        var names = callbacks.Where(name => type.Methods.Any(m =>
+            !m.IsStatic && m.Name == name && !m.HasGenericParameters &&
+            (m.ReturnType.FullName == "System.Void" ||
+             (name == "Start" && m.ReturnType.FullName == "System.Collections.IEnumerator")) &&
+            (name is "OnApplicationFocus" or "OnApplicationPause"
+                ? m.Parameters.Count == 1 && m.Parameters[0].ParameterType.FullName == "System.Boolean"
+                : m.Parameters.Count == 0)));
+        Console.WriteLine($"{type.FullName}: {string.Join(", ", names.DefaultIfEmpty("-"))}");
+    }
+
     Console.WriteLine("\n=== REFERENCES ===");
 
     foreach (var reference in module.AssemblyReferences)
@@ -66,7 +137,8 @@ try
 }
 catch (Exception ex)
 {
-    Console.WriteLine($"Error: {ex.Message}");
+    Console.Error.WriteLine($"Error: {ex.Message}");
+    Environment.ExitCode = 1;
 }
 
 // Static ldstr sites only. Never print the operands or execute the assembly.

@@ -1,0 +1,7 @@
+variant,Bytes,Types,Methods,Fields,ldstr,ldc.i4,switch,call,callvirt,MonoBehaviours,callbacks
+plain,25088,19,74,87,92,263,1,209,201,1,"Awake, Update"
+renamed,26112,19,74,87,92,263,1,209,201,1,"Awake, Update"
+strings-constants,34304,21,76,90,13,1734,1,290,202,1,"Awake, Update"
+control-flow,30208,20,75,89,92,619,22,210,201,1,"Awake, Update"
+proxy-decoys,33280,23,208,87,95,385,1,503,93,1,"Awake, Update"
+full,53760,26,211,92,13,2639,37,588,94,1,"Awake, Update"

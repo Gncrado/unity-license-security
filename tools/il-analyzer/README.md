@@ -14,11 +14,13 @@ dotnet build tools\il-analyzer
 
 ### inspect
 
-Assembly adı, sürümü, modülü, tip ve metot sayıları ile bağımlılıklarını gösterir. İç tipler sayılır. `<Module>` hariç tutulur.
+Assembly adı, sürümü, modülü, tip ve metot sayıları ile bağımlılıklarını gösterir. Dosya boyutunu bayt olarak, alan sayısını ve ldstr, ldc.i4, switch, call, callvirt komutlarının sayısını verir. ldc.i4 sayımına kısa ve sabit değerli biçimler de dahildir. İç tipler sayılır. `<Module>` hariç tutulur.
 
 ```cmd
 dotnet run --project tools\il-analyzer -- inspect experiments\client\assemblies\plain\Assembly-CSharp.dll
 ```
+
+Aynı modüldeki kalıtım zincirini izleyerek UnityEngine.MonoBehaviour türevlerini bulur. Bildirilen yaygın Unity yaşam döngüsü metotlarını ad ve imzaya göre listeler. Harici DLL’lerdeki ara sınıfları çözmez. Çalışma sıklığı ölçülmez. [Altı sürümün sonuçları](../../experiments/attack/inspect_metrics.csv) her sürümde SlappyBirdGame için Awake ve Update gösteriyor.
 
 ### strings
 
