@@ -1,5 +1,11 @@
 ﻿using Mono.Cecil;
 
+if (args is ["strings", var input])
+{
+    Environment.ExitCode = PrintStringStats(input);
+    return;
+}
+
 if (args is ["benchmark", var root])
 {
     Environment.ExitCode = Benchmark.Run(root);
@@ -9,6 +15,7 @@ if (args is ["benchmark", var root])
 if (args.Length != 2 || args[0] != "inspect")
 {
     Console.WriteLine("Usage: IlAnalyzer benchmark <assemblies-directory>");
+    Console.WriteLine("Usage: IlAnalyzer strings <assembly-path>");
     Environment.ExitCode = 2;
     Console.WriteLine("Usage: IlAnalyzer inspect <assembly-path>");
     return;
@@ -51,4 +58,40 @@ try
 catch (Exception ex)
 {
     Console.WriteLine($"Error: {ex.Message}");
+}
+
+// Static ldstr sites only. Never print the operands or execute the assembly.
+static int PrintStringStats(string inputPath)
+{
+    try
+    {
+        using var module = ModuleDefinition.ReadModule(inputPath);
+        var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+        int loads = 0, longest = 0;
+        long totalLength = 0;
+        foreach (var method in module.GetTypes().SelectMany(t => t.Methods))
+        {
+            if (!method.HasBody) continue;
+            foreach (var instruction in method.Body.Instructions)
+            {
+                if (instruction.OpCode.Code != Mono.Cecil.Cil.Code.Ldstr) continue;
+                string value = (string)instruction.Operand;
+                counts[value] = counts.GetValueOrDefault(value) + 1;
+                loads++;
+                totalLength += value.Length;
+                longest = Math.Max(longest, value.Length);
+            }
+        }
+
+        double average = loads == 0 ? 0 : (double)totalLength / loads;
+        Console.WriteLine("loads,unique,mean_utf16,max_utf16,repeated_unique");
+        Console.WriteLine(FormattableString.Invariant(
+            $"{loads},{counts.Count},{average:F2},{longest},{counts.Values.Count(n => n > 1)}"));
+        return 0;
+    }
+    catch (Exception ex)
+    {
+        Console.Error.WriteLine($"Cannot read assembly: {ex.GetType().Name}");
+        return 1;
+    }
 }
