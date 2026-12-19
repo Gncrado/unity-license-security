@@ -1,0 +1,15 @@
+﻿<project outputDir=".\confuserex_out" baseDir="." xmlns="http://confuser.codeplex.com">
+  <!-- Unity 6 (.NET Standard 2.1) safe profile: ref proxy and anti-tamper/anti-debug excluded -->
+  <rule pattern="true" preset="none" inherit="false">
+    <protection id="constants" />
+    <protection id="ctrl flow" />
+  </rule>
+  <rule pattern="full-name('SlappyBird.SlappyBirdGame')" inherit="true">
+    <protection id="rename" action="remove" />
+  </rule>
+  <rule pattern="member-type('method') and match-name('^(Awake|Update)$')" inherit="true">
+    <protection id="rename" action="remove" />
+  </rule>
+  <rule pattern="match-type-name('^UnitySourceGenerated')" preset="none" inherit="false" />
+  <module path="Assembly-CSharp.dll" />
+</project>

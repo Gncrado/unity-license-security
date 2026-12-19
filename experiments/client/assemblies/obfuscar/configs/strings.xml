@@ -1,0 +1,19 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<Obfuscator>
+  <Var name="InPath" value="." />
+  <Var name="OutPath" value=".\obfuscar_out" />
+  <Var name="KeepPublicApi" value="true" />
+  <Var name="HidePrivateApi" value="false" />
+  <Var name="ReuseNames" value="false" />
+  <Var name="HideStrings" value="true" />
+  <Var name="OptimizeMethods" value="false" />
+  <Var name="RenameProperties" value="false" />
+  <Var name="RenameEvents" value="false" />
+  <Var name="RenameFields" value="false" />
+  <Var name="UseUnicodeNames" value="false" />
+  <Var name="XmlMapping" value="true" />
+  <Module file="$(InPath)\Assembly-CSharp.dll">
+    <SkipType name="UnitySourceGeneratedAssemblyMonoScriptTypes_v1" skipFields="true" skipMethods="true" skipProperties="true" />
+    <SkipType name="UnitySourceGeneratedAssemblyMonoScriptTypes_v1/MonoScriptData" skipFields="true" skipMethods="true" skipProperties="true" />
+  </Module>
+</Obfuscator>

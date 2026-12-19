@@ -1,0 +1,22 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<Obfuscator>
+  <Var name="InPath" value="." />
+  <Var name="OutPath" value=".\obfuscar_out" />
+  <Var name="KeepPublicApi" value="false" />
+  <Var name="HidePrivateApi" value="true" />
+  <Var name="ReuseNames" value="true" />
+  <Var name="HideStrings" value="false" />
+  <Var name="OptimizeMethods" value="false" />
+  <Var name="RenameProperties" value="true" />
+  <Var name="RenameEvents" value="true" />
+  <Var name="RenameFields" value="true" />
+  <Var name="UseUnicodeNames" value="false" />
+  <Var name="XmlMapping" value="true" />
+  <Module file="$(InPath)\Assembly-CSharp.dll">
+    <SkipType name="SlappyBird.SlappyBirdGame" skipFields="false" skipMethods="false" skipProperties="false" />
+    <SkipMethod type="SlappyBird.SlappyBirdGame" name="Awake" />
+    <SkipMethod type="SlappyBird.SlappyBirdGame" name="Update" />
+    <SkipType name="UnitySourceGeneratedAssemblyMonoScriptTypes_v1" skipFields="true" skipMethods="true" skipProperties="true" />
+    <SkipType name="UnitySourceGeneratedAssemblyMonoScriptTypes_v1/MonoScriptData" skipFields="true" skipMethods="true" skipProperties="true" />
+  </Module>
+</Obfuscator>

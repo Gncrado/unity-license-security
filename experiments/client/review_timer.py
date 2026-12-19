@@ -24,9 +24,18 @@ def save(path, rows):
         Path(tmp.name).unlink(missing_ok=True)
 
 
-def measure(root, participant, commit, mode, clock=time.perf_counter, ask=input):
-    variants = VARIANTS if mode == "six" else VARIANTS[:2]
-    path = root / ("measurements_six.csv" if mode == "six" else "measurements.csv")
+TOOL_VARIANTS = {
+    "custom": "plain renamed strings-constants control-flow proxy-decoys full".split(),
+    "obfuscar": "plain renamed reuse-names strings unicode-names full".split(),
+    "confuserex": "plain renamed constants control-flow constants-control-flow full".split(),
+}
+
+
+def measure(root, participant, commit, mode, clock=time.perf_counter, ask=input, tool="custom"):
+    tool_variants = TOOL_VARIANTS[tool]
+    variants = tool_variants if mode == "six" else tool_variants[:2]
+    suffix = "" if tool == "custom" else f"_{tool}"
+    path = root / (f"measurements_six{suffix}.csv" if mode == "six" else f"measurements{suffix}.csv")
     rows = []
     if path.exists():
         with path.open(encoding="utf-8-sig", newline="") as src:
@@ -44,7 +53,9 @@ def measure(root, participant, commit, mode, clock=time.perf_counter, ask=input)
         raise ValueError("Katılımcının önceki kaynak veya sıra bilgisi farklı.")
     for index in range(len(past), len(variants)):
         variant = variants[index]
-        dll = root / "assemblies" / variant / "Assembly-CSharp.dll"
+        dll = root / "assemblies" / tool / variant / "Assembly-CSharp.dll"
+        if not dll.is_file():
+            dll = root / "assemblies" / variant / "Assembly-CSharp.dll"
         if not dll.is_file():
             raise FileNotFoundError(dll)
         print(f"\n{index+1}/{len(variants)}  {dll}")
@@ -78,6 +89,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("participant", help="Anonim kod, ör. P01")
     parser.add_argument("--mode", choices=["six", "pair"], default="six")
+    parser.add_argument("--tool", choices=["custom", "obfuscar", "confuserex"], default="custom")
     parser.add_argument("--source", default="", help="Doğrulanmış Unity kaynak commit'i")
     args = parser.parse_args()
     if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,23}", args.participant):
@@ -85,7 +97,7 @@ if __name__ == "__main__":
     if args.source and not re.fullmatch(r"[0-9a-fA-F]{7,40}", args.source):
         parser.error("Kaynak commit biçimi geçersiz.")
     try:
-        measure(ROOT, args.participant, args.source, args.mode)
+        measure(ROOT, args.participant, args.source, args.mode, tool=args.tool)
     except (KeyboardInterrupt, EOFError):
         print("\nÖnceki kayıtlar korundu. Yarım kalan süre kaydedilmedi.")
     except (ValueError, OSError, csv.Error) as error:

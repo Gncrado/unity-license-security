@@ -28,7 +28,12 @@ namespace SlappyBird.Editor.Obfuscator.Core
         public static string GetBuildOutputDirectory(string variantName)
         {
             string safeName = SanitizeFolderName(variantName);
-            return Path.Combine(GetRepoRoot(), "builds", safeName);
+            if (string.Equals(safeName, "server-api", StringComparison.OrdinalIgnoreCase))
+            {
+                return Path.Combine(GetRepoRoot(), "builds", safeName);
+            }
+
+            return Path.Combine(GetRepoRoot(), "builds", "custom", safeName);
         }
 
         public static string GetReportDirectory(string variantName)

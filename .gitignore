@@ -12,11 +12,13 @@
 /[Oo]bj/
 /[Bb]uild/
 /[Bb]uilds/**
-!/builds/plain/
-!/builds/renamed/
+!/builds/custom/
+!/builds/obfuscar/
+!/builds/confuserex/
 !/builds/server-api/
-!/builds/plain/.gitkeep
-!/builds/renamed/.gitkeep
+!/builds/custom/.gitkeep
+!/builds/obfuscar/.gitkeep
+!/builds/confuserex/.gitkeep
 !/builds/server-api/.gitkeep
 /[Ll]ogs/
 /[Uu]ser[Ss]ettings/
