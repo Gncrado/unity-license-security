@@ -148,6 +148,23 @@ For the research demonstration, keep the local menu behavior separate from proof
 
 Backend preliminary tests have exercised these behaviors; Unity end-to-end acceptance tests are still pending. Repeat tests under controlled starting conditions and record HTTP status, request ID (if available), and the database session count change.
 
-## 6. Prototype limitations
+## 6. Server-side security hardening (`feature/server-security`)
 
-This contract describes the tested local server, not a production authentication system. Token revocation, session termination, rate limiting, and idempotent session creation are not implemented. The secure server must be used for normal integration; do not merge or deploy the intentionally weakened experimental branch.
+The hardened server adds defense-in-depth controls while staying backward-compatible with the existing Unity `ServerApi` client:
+
+| Control | Endpoint / Scope | Behavior |
+|---|---|---|
+| **Rate limiting** | `POST /api/auth/login` (5 req/min per IP), `POST /api/game/start` (10 req/min per user) | Returns `429 Too Many Requests` + `Retry-After` + `{ message, requestId }` |
+| **Account lockout** | `POST /api/auth/login` | 5 consecutive bad passwords lock the account for 5 minutes (`423 Locked` + `Retry-After`) |
+| **Constant-time login** | `POST /api/auth/login` | Runs dummy PBKDF2 verification on unknown usernames to prevent timing enumeration |
+| **JWT revocation (`jti`)** | `POST /api/auth/logout` (`[Authorize]`) + `OnTokenValidated` | Revokes the token's `jti` in `RevokedTokens` and closes its active sessions; subsequent use returns `401 Unauthorized` |
+| **Single active session & expiry** | `POST /api/game/start`, `POST /api/game/end` | Closes prior active sessions for the same user on new start; sessions carry `ExpiresAt` (default 30 min) |
+| **Optional `Idempotency-Key`** | `POST /api/game/start` | Replaying the same key returns the existing session (`idempotentReplay: true`) without creating duplicate rows |
+| **Security headers & body limit** | All responses / Kestrel | `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Cache-Control: no-store`, `Content-Security-Policy: default-src 'none'`, `Server` header suppressed, 16 KB body cap |
+| **Security audit trail** | SQLite `SecurityEvents` | Persists `LoginSuccess`, `LoginFailed`, `AccountLocked`, `RateLimitHit`, `LicenseDenied`, `SessionStarted`, `SessionEnded`, `TokenRevoked`, `TokenRejectedRevoked`, and `UnhandledException` with `RequestId` and IP |
+
+Automated verification script: `python experiments/server/verify_security.py`.
+
+## 7. Remaining scope boundaries
+
+This local academic server does not yet include distributed rate limiting (Redis), client certificate pinning, platform store attestation (Steamworks / Play Integrity), or server-authoritative gameplay simulation. The secure server must be used for normal integration; do not merge or deploy any intentionally weakened experimental branch.
